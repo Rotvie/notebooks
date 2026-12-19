@@ -1,0 +1,37 @@
+name: notebooks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Every notebook folder has a row in the README
+        run: |
+          status=0
+          for dir in */; do
+            dir="${dir%/}"
+            [ -e "$dir/$dir.ipynb" ] || [ -e "$dir/$dir.py" ] || continue
+            if ! grep -q "](./$dir/" README.md; then
+              echo "::error file=README.md::$dir has no row in the README table"
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: marimo notebooks pass lint and run end to end
+        run: |
+          for nb in */*.py; do
+            [ "$(basename "$(dirname "$nb")")" = "$(basename "$nb" .py)" ] || continue
+            echo "::group::$nb"
+            uvx marimo check "$nb"
+            uvx marimo export html --sandbox "$nb" -o "/tmp/$(basename "$nb" .py).html"
+            echo "::endgroup::"
+          done
