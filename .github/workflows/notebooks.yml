@@ -19,7 +19,7 @@ jobs:
           for dir in */; do
             dir="${dir%/}"
             [ -e "$dir/$dir.ipynb" ] || [ -e "$dir/$dir.py" ] || continue
-            if ! grep -q "](./$dir/" README.md; then
+            if ! grep -Fq "](https://github.com/Rotvie/notebooks/blob/main/$dir/" README.md; then
               echo "::error file=README.md::$dir has no row in the README table"
               status=1
             fi
